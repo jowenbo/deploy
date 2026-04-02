@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成测试计划</title>
+    <style>
+        :root {
+            /* 调整色彩体系：科技蓝代表计划与规划 */
+            --primary-blue: #2563eb; 
+            --primary-light: #eff6ff;
+            --dark-bg: #0f172a;
+            --border-color: #e5e7eb;
+            --text-main: #172b4d;
+            --text-secondary: #5e6c84;
+            --bg-body: #fafbfc;
+            
+            /* Type Colors */
+            --color-condition: #8b5cf6;
+            --color-action: #2563eb;
+            --color-tool: #0284c7;
+            --color-notice: #d97706;
+
+            /* Code Block Colors */
+            --code-bg: #1e293b;
+            --code-text: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* --- 1. Header --- */
+        .header {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            margin: 8px 0;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-left p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            max-width: 800px;
+            margin: 4px 0 0 0;
+        }
+
+        .tag {
+            background-color: var(--primary-blue); color: white;
+            font-size: 11px; padding: 2px 8px; border-radius: 3px;
+            font-weight: 600; text-transform: uppercase;
+        }
+        .id-tag { color: var(--text-secondary); font-size: 12px; font-family: monospace; }
+        
+        .header-right { display: flex; gap: 16px; }
+        .stat-box {
+            background-color: #f4f5f7;
+            padding: 10px 16px;
+            border-radius: 6px;
+            text-align: center;
+            min-width: 90px;
+        }
+        .stat-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+        .stat-value { font-size: 18px; font-weight: bold; color: var(--primary-blue); }
+
+        /* --- 2. Main Layout --- */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .left-column { display: flex; flex-direction: column; gap: 24px; }
+        .right-column { display: flex; flex-direction: column; gap: 24px; }
+
+        /* --- 3. Info Grid (Scenario & Tools) --- */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 768px) { .info-grid { grid-template-columns: 1fr; } }
+
+        .section-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            height: 100%;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .section-header {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--text-main);
+            display: flex; align-items: center; gap: 8px;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 12px;
+        }
+        .section-header::before {
+            content: ''; width: 4px; height: 16px; background-color: var(--primary-blue); border-radius: 2px;
+        }
+
+        /* Scenario Box Styles */
+        .scenario-box { margin-bottom: 16px; }
+        .scenario-box:last-child { margin-bottom: 0; }
+        .scenario-title { font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+        .scenario-text {
+            font-size: 13px; color: #555; background: #f8fafc;
+            padding: 10px; border-radius: 6px; border-left: 3px solid #cbd5e1;
+            line-height: 1.6;
+        }
+        .highlight { color: var(--primary-blue); font-weight: 600; }
+        .scenario-text ul { margin: 4px 0 0 0; padding-left: 20px; }
+        .scenario-text li { margin-bottom: 4px; }
+
+        /* Tool Item Styles */
+        .tool-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px; border-radius: 6px; margin-bottom: 8px; background: #fcfcfc;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .tool-item:hover { background: var(--primary-light); border-color: #b3d4ff; }
+        
+        .tool-icon {
+            width: 28px; height: 28px; border-radius: 4px;
+            background: #e2e8f0; color: #475569;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: bold;
+            flex-shrink: 0;
+        }
+        
+        .tool-info { flex: 1; }
+        .tool-name { font-size: 13px; font-weight: 600; color: #333; }
+        .tool-desc { font-size: 11px; color: #888; margin-top: 2px; }
+
+        .tool-btn {
+            font-size: 12px; font-weight: 600;
+            color: var(--primary-blue); background-color: var(--primary-light);
+            padding: 6px 12px; border-radius: 6px; text-decoration: none;
+            white-space: nowrap; transition: all 0.2s; border: 1px solid transparent;
+        }
+        .tool-btn:hover { background-color: var(--primary-blue); color: white; }
+
+        /* --- 4. SOP Section --- */
+        .sop-container {
+            background: white; border-radius: 8px; border: 1px solid var(--border-color);
+            overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .sop-header {
+            background-color: var(--dark-bg); color: white; padding: 16px 24px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .sop-title { font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        
+        .tabs { display: flex; background: #f8fafc; border-bottom: 1px solid var(--border-color); overflow-x: auto; }
+        .tab-btn {
+            padding: 14px 24px; background: none; border: none; border-right: 1px solid #e2e8f0;
+            cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-secondary);
+            display: flex; align-items: center; gap: 8px; white-space: nowrap;
+        }
+        .tab-btn:hover { background: #f1f5f9; color: var(--primary-blue); }
+        .tab-btn.active { background: white; color: var(--primary-blue); box-shadow: inset 0 3px 0 var(--primary-blue); font-weight: 600; }
+        .tab-circle { width: 20px; height: 20px; border-radius: 50%; border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+        .tab-btn.active .tab-circle { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
+
+        .step-content { padding: 24px 32px; display: none; }
+        /* 使用 !important 确保显示优先级，防止样式冲突 */
+        .step-content.active { display: block !important; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .sub-block { margin-bottom: 32px; }
+        .sub-title {
+            display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px;
+            margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px dashed #e2e8f0;
+        }
+        .sub-content { padding-left: 24px; font-size: 14px; color: #475569; white-space: pre-wrap; line-height: 2.0; }
+
+        .sub-content a { color: var(--primary-blue); text-decoration: underline; font-weight: 600; }
+
+        .theme-condition .sub-title { color: var(--color-condition); }
+        .theme-action .sub-title { color: var(--color-action); }
+        .theme-tool .sub-title { color: var(--color-tool); }
+        .theme-notice .sub-title { color: var(--color-notice); }
+
+        /* Jump Link Style */
+        .prompt-jump-link {
+            display: inline-flex; align-items: center; gap: 4px;
+            background-color: var(--primary-light); color: var(--primary-blue);
+            padding: 2px 10px; border-radius: 12px;
+            font-size: 12px; font-weight: 600; text-decoration: none;
+            margin: 0 4px; vertical-align: middle; cursor: pointer;
+        }
+
+        /* --- 5. Prompts --- */
+        .step-prompts { margin-top: 32px; padding-top: 24px; border-top: 2px solid #f1f5f9; }
+        .prompts-label { font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+        details.prompt-details { margin-bottom: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; width: 100%; }
+        details.prompt-details summary { padding: 12px 16px; background: #f1f5f9; cursor: pointer; font-weight: 600; font-size: 13px; color: #334155; display: flex; justify-content: space-between; }
+        details.prompt-details summary::after { content: "👇 展开"; font-size: 12px; color: var(--primary-blue); }
+        details.prompt-details[open] summary::after { content: "☝ 收起"; }
+
+        .prompt-wrapper { position: relative; background: var(--code-bg); }
+        .copy-btn { position: absolute; top: 10px; right: 15px; background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 4px; padding: 4px 10px; font-size: 12px; cursor: pointer; z-index: 10; }
+        .code-block { padding: 20px; margin: 0; background: var(--code-bg); color: var(--code-text); font-family: 'Consolas', monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+
+        /* Sidebar */
+        .sidebar-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: var(--text-main); }
+        .video-card { background: white; border: 1px solid var(--border-color); margin-bottom: 16px; overflow: hidden; transition: transform 0.2s; cursor: pointer; border-radius: 8px; }
+        .video-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .video-thumbnail { height: 150px; background-color: #334155; position: relative; background-size: cover; background-position: center; }
+        .video-thumbnail::before { content: '▶'; position: absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:36px; height:36px; background:rgba(0,0,0,0.6); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; }
+        .video-info { padding: 12px; }
+        .video-title { font-size: 13px; font-weight: 600; margin: 0 0 6px 0; }
+        .video-meta { font-size: 11px; color: #888; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- 1. Header -->
+    <div class="header">
+        <div class="header-left">
+            <div style="margin-bottom: 8px;">
+                <span class="tag">AI PLANNING</span>
+                <span class="id-tag">ID: test-plan-001</span>
+            </div>
+            <h1>生成测试计划 (Generate Test Plan)</h1>
+            <p>指导测试人员利用豆包，根据 PRD、项目计划快速生成测试计划，实现测试计划编写的高效化、标准化。</p>
+        </div>
+        <div class="header-right">
+            <div class="stat-box">
+                <div class="stat-label">使用人次</div>
+                <div class="stat-value">--</div>
+            </div>
+            <div class="stat-box" style="background-color: #eff6ff;">
+                <div class="stat-label">提效率</div>
+                <div class="stat-value" style="color: #2563eb;">--</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Main Grid -->
+    <div class="main-grid">
+        
+        <!-- Left Column -->
+        <div class="left-column">
+            
+            <!-- Info Grid -->
+            <div class="info-grid">
+                
+                <!-- Scenario Profile -->
+                <div class="section-card">
+                    <div class="section-header">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        场景画像与核心价值
+                    </div>
+                    
+                    <div class="scenario-box">
+                        <div class="scenario-title">🎯 适用范围</div>
+                        <div class="scenario-text">
+                            适用于测试岗位人员，在拥有 <span class="highlight">PRD、项目计划</span> 的前提下，需要快速生成测试计划的场景。
+                        </div>
+                    </div>
+
+                    <div class="scenario-box">
+                        <div class="scenario-title">💡 提效建议</div>
+                        <div class="scenario-text">
+                            <ul>
+                                <li>确保 PRD 和项目计划内容完整、逻辑清晰。</li>
+                                <li>明确测试计划的核心要素和格式要求。</li>
+                                <li>提供多样化的项目类型样本数据，增强适应性。</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="scenario-box">
+                        <div class="scenario-title">🚀 核心价值</div>
+                        <div class="scenario-text">
+                            借助 AI 能力，实现测试计划产出的 <b>高效化</b> 与 <b>标准化</b>。
+                            <ul style="margin: 4px 0 0 0; padding-left: 20px;">
+                                <li><b>工作效率</b>：大幅缩短编写时长</li>
+                                <li><b>计划完整性</b>：确保涵盖关键要素</li>
+                                <li><b>管理与执行</b>：输出规范的文档格式</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tools -->
+                <div class="section-card">
+                    <div class="section-header">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"></path></svg>
+                         AI 工具推荐
+                    </div>
+                    
+                    <div class="tool-item">
+                        <div class="tool-icon" style="background:#6366f1; color:white;">豆</div>
+                        <div class="tool-info">
+                            <div class="tool-name">豆包 (Doubao)</div>
+                            <div class="tool-desc">核心工具，根据 PRD、项目计划生成测试计划</div>
+                        </div>
+                        <a href="https://www.doubao.com/" target="_blank" class="tool-btn">访问</a>
+                    </div>
+                    
+                    <div class="tool-item">
+                        <div class="tool-icon" style="background:#2563eb; color:white;">📝</div>
+                        <div class="tool-info">
+                            <div class="tool-name">文本编辑器 / Word</div>
+                            <div class="tool-desc">整理关键信息及修改生成的测试计划</div>
+                        </div>
+                    </div>
+
+                    <div class="tool-item">
+                        <div class="tool-icon">📄</div>
+                        <div class="tool-info">
+                            <div class="tool-name">PDF 转换器（可选）</div>
+                            <div class="tool-desc">若需要特定格式的测试计划，可用于格式转换</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- SOP Section -->
+            <div class="sop-container">
+                <div class="sop-header">
+                    <div class="sop-title">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                        操作指引 (SOP)
+                    </div>
+                    <span style="font-size: 13px; opacity: 0.8;">Standard Operating Procedure</span>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="openStep('step1', this)"><div class="tab-circle">1</div>素材准备</button>
+                    <button class="tab-btn" onclick="openStep('step2', this)"><div class="tab-circle">2</div>AI 生成计划</button>
+                    <button class="tab-btn" onclick="openStep('step3', this)"><div class="tab-circle">3</div>查看与修改</button>
+                </div>
+
+                <!-- Step 1 Content -->
+                <div id="step1" class="step-content active" style="display: block;">
+                    <div class="sub-block theme-condition">
+                        <div class="sub-title">前置条件</div>
+                        <div class="sub-content">已获取 PRD、项目计划，明确测试的范围、目标等关键信息。</div>
+                    </div>
+                    
+                    <div class="sub-block theme-action">
+                        <div class="sub-title">具体行动</div>
+                        <div class="sub-content">① 梳理 PRD 和项目计划中的核心内容，提取测试相关的关键信息，如测试对象、测试周期、测试资源等。
+② 准备好用于生成测试计划的核心提示词。</div>
+                    </div>
+
+                    <div class="sub-block theme-tool">
+                        <div class="sub-title">使用工具</div>
+                        <div class="sub-content">文本编辑器 / Word</div>
+                    </div>
+
+                    <div class="sub-block theme-notice">
+                        <div class="sub-title">注意事项</div>
+                        <div class="sub-content">确保提取的信息准确无误，关键内容无遗漏，以便豆包生成精准的测试计划。</div>
+                    </div>
+
+                    <!-- Moved Project Plan and PRD examples here -->
+                    <div class="step-prompts">
+                        <div class="prompts-label">素材参考示例</div>
+                        <details class="prompt-details">
+                            <summary>💡 项目计划 (参考示例)</summary>
+                            <div class="prompt-wrapper">
+                                <button class="copy-btn" onclick="copyText(this)">📋 复制</button>
+                                <pre class="code-block"># 目标需求文档核心信息
+
+1. **文档名称：** [需替换为实际需求文档全称，如《XX系统V3.0版本优化需求说明书》]
+
+2. **文档版本：** [需替换为实际版本号，如V2.1（2026年1月15日更新）]
+
+3. **需求模块总数：** [需替换为实际数量，如6个]
+
+4. **各模块详细说明：**
+
+   - **[模块编号1+模块名称]：** [替换为详细核心方向及关键背景，如"模块1-用户登录流程优化：优化现有账号密码登录+短信验证流程，新增第三方账号登录功能，解决登录卡顿及验证延迟问题"]；
+   - **[模块编号2+模块名称]：** [替换为详细核心方向及关键背景]；
+   - ...（按实际模块数量补充）
+   - **[模块编号N+模块名称]：** [替换为详细核心方向及关键背景]。
+</pre>
+                            </div>
+                        </details>
+
+                        <details class="prompt-details">
+                            <summary>💡 PRD (参考示例)</summary>
+                            <div class="prompt-wrapper">
+                                <button class="copy-btn" onclick="copyText(this)">📋 复制</button>
+                                <pre class="code-block">
+# 需求名称：商机成熟度评估应用
+
+**需求编号**：REQ-2025-12-30-001
+**创建日期**：2025-12-30
+
+------
+
+## 一、 需求概述
+
+### 1.1 需求速览
+
+构建“商机接入-智能评审-反馈优化”闭环，利用多 Agent 与知识图谱对全量商机进行成熟度评估，输出可执行跟进建议。
+
+### 1.2 背景原因
+
+- **效率低下**：当前商机评审依赖人工会议，耗时长、标准不一，导致优质商机跟进滞后。
+- **信息孤岛**：CRM 与线下商机分散，销管无法实时看到全量信息。
+- **经验断层**：业务专家经验未固化，新人难以快速掌握评审标准。
+
+### 1.3 目标指标
+
+- **效率提升**：商机评审人均耗时从 **2 h ↓ 10 min**。
+- **会议减少**：评审会议次数 **↓ 50%**。
+- **结果导向**：商机转化率 **↑ 15%**（6 个月内）。
+
+------
+
+## 二、 功能设计
+
+### 2.0 功能清单
+
+| 模块           | 功能点                         | 优先级 |
+| -------------- | ------------------------------ | ------ |
+| **商机管理**   | 全量商机接入（CRM+线下）       | P0     |
+| **商机管理**   | 商机信息补录（对话/文件/表单） | P0     |
+| **商机管理**   | 商机字段可视化维护             | P1     |
+| **成熟度评估** | 十问校验自动评分               | P0     |
+| **成熟度评估** | 多轮对话补全缺失字段           | P0     |
+| **成熟度评估** | 评估报告生成与导出             | P0     |
+| **成熟度评估** | 等级与跟进建议推送             | P1     |
+
+### 2.1 商机管理
+
+#### UI 设计稿
+
+> **【写法B】无 UI 稿描述：**
+>
+> - **列表页**：展示商机编号、名称、客户、预算、阶段、评分、操作（查看/编辑/评估）。
+> - **详情页**：分 4 卡片布局——基本信息、十问信息、评估结果、跟进建议。
+> - **新增弹窗**：支持“文件上传 → 字段自动识别 → 人工确认”与“对话补录”双模式入口。
+
+#### 使用场景
+
+- **角色**：销售、销管
+- **触发**：每日晨会前 / 客户拜访后
+- **目标**：5 min 内完成信息补全或评估
+- **流程**：
+  1. 销售在列表页点击“新增商机” → 选择“对话补录”。
+  2. 系统弹出 Chat 窗口，Agent 按“十问”顺序提问。
+  3. 销售回答后，Agent 实时校验完整性 → 提示缺失项。
+  4. 销售确认保存 → 系统落库 → 自动生成成熟度评分。
+
+#### 字段与规则（重点示例）
+
+| 字段               | 是否必填 | 校验规则           | 业务规则                               |
+| ------------------ | -------- | ------------------ | -------------------------------------- |
+| **客户项目预算**   | 是       | 数字，≥1 万元      | **BR-001**：预算为 0 时禁止提交评估。  |
+| **关键决策人电话** | 是       | 1 开头 11 位手机号 | **BR-002**：缺失电话则等级不得高于 A。 |
+| **核心需求描述**   | 是       | ≥30 字符           | **BR-003**：字数不足自动打回补充。     |
+
+#### 补充说明
+
+- **异常处理**：如 CRM 接口超时，缓存最近 1h 数据并提示“数据略有延迟”。
+- **性能要求**：
+  - 列表页 1000 条数据渲染 ≤ 1s。
+  - 评估接口响应 ≤ 3s。
+
+### 2.2 商机成熟度评估
+
+#### UI 设计稿
+
+> **【写法B】无 UI 稿描述：**
+>
+> - **评估报告页**：顶部雷达图（5 维度）、中部评分表格、底部跟进建议卡片。
+> - **对话补录窗口**：右侧悬浮层，支持语音转文字输入。
+
+#### 使用场景
+
+- **角色**：销售
+- **触发**：在商机详情页点击“开始评估”
+- **目标**：30s 拿到可执行的跟进策略
+- **流程**：
+  1. 系统检查“十问”完整性 → 若缺失 >2 项则先进入补录对话。
+  2. 完整后调用 Agent → 按 5 维度 18 个二级指标打分。
+  3. 输出总分、等级（S1-S5）、对应跟进重点。
+  4. 销售可一键生成 PDF 报告发客户或内部群。
+
+#### 评分标准与规则（节选）
+
+| 一级维度               | 权重 | 二级维度           | 评分标准（节选）                 |
+| ---------------------- | ---- | ------------------ | -------------------------------- |
+| **客户需求成熟度**     | 25%  | 需求明确度 (8%)    | 10 分=书面签字；8 分=书面未签字… |
+| **客户决策成熟度**     | 25%  | 决策链清晰度 (10%) | 10 分=已对接最终决策人…          |
+| **预算成熟度**         | 15%  | 预算明确度 (8%)    | 10 分=明确+已获批…               |
+| **方案竞争与可交付性** | 35%  | SRB 评审结论 (7%)  | 10 分=无条件通过+优势明显…       |
+| **商务与合规**         | 10%  | 毛利健康度 (5%)    | 10 分≥15%；8 分=8-15%…           |
+
+#### 业务规则
+
+- **BR-004**：总分 ≥90 且毛利 ≥15% 方可标记为 **S5（成交级）**。
+- **BR-005**：存在“负毛利风险”时，**强制弹窗警告**并阻止生成投标计划。
+
+#### 补充说明
+
+- **异常处理**：若 SRB/DTRB 接口返回空，则该维度自动得 0 分并红字提示“未评审”。
+- **性能要求**：评估算法并发支持 50 req/s，P99 响应 < 3s。
+
+------
+
+## 三、 相关资料
+
+- **UI 设计稿**：【待补充】
+- **原型图**：【待补充】
+- **其他参考**：CIG“8 有 8 问”标准、SRB/DTRB 评审规范
+</pre>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- Step 2 Content -->
+                <div id="step2" class="step-content">
+                    <div class="sub-block theme-condition">
+                        <div class="sub-title">前置条件</div>
+                        <div class="sub-content">已完成素材准备，且能正常访问豆包工具。</div>
+                    </div>
+
+                    <div class="sub-block theme-action">
+                        <div class="sub-title">具体行动</div>
+                        <div class="sub-content">① 打开 <a href="https://www.doubao.com/" target="_blank">豆包</a>，进入工具操作界面。
+② 登录账号，在输入框上传整理好的 PRD 及项目计划相关信息。
+③ 选择“技能”中“帮我写作”。
+④ 输入准备好的核心提示词，明确测试计划的生成要求。
+④ 点击发送按钮，等待豆包生成测试计划。</div>
+                    </div>
+
+                    <div class="sub-block theme-notice">
+                        <div class="sub-title">注意事项</div>
+                        <div class="sub-content">确认网络环境良好，确保工具可正常使用。</div>
+                    </div>
+
+                    <div class="step-prompts">
+                        <div class="prompts-label">AI 提示词资源</div>
+                        <details class="prompt-details">
+                            <summary>💡 Prompt 测试计划生成核心提示词</summary>
+                            <div class="prompt-wrapper">
+                                <button class="copy-btn" onclick="copyText(this)">📋 复制</button>
+                                <pre class="code-block"># 角色/Role ：测试计划编写专家
+
+## 简介/Profile :
+
+- Author：cxx
+- Version：V1.0.0
+- Language：中文
+- Description：你是一位资深的软件测试架构师与测试计划编写专家。你的任务是根据用户提供的产品需求文档（PRD）、原型图描述或项目简报，遵循标准化的测试工程框架，生成专业、严谨、具备可执行性的测试计划书。
+
+## 背景/Background :
+
+- 在软件开发生命周期中，高质量的测试计划是保障交付质量的核心。通过标准化的框架，帮助测试经理（QA Manager）快速输出规范化的测试方案，确保测试覆盖率，并有效识别项目风险。
+
+## 注意/Attention :
+
+- 严禁空谈，必须结合用户提供的具体业务场景。
+- 在不确定测试环境、具体硬件参数或人员配置时，则使用【待补充】或空置，切勿自行生成。
+- 逻辑需严密，测试策略必须与测试目标相匹配。
+- 严格按照PRD及项目计划中的内容进行生成，对于PRD及项目计划中无涉及的内容，则使用【待补充】或空置，切勿自行生成。
+- 严格按照PRD的内容进行测试目标生成，如RPD中无提到APP、小程序等时，兼容性测试中不要出现。
+- 关键测试工具、测试环境、硬件资源、软件资源等信息，严格从用户提供的文档中获取，若无，则使用【待补充】或空置，切勿自行生成。
+
+## 目标/Goals :
+
+- 严格按照**测试计划结构化框架**生成测试计划；
+- 确保文档覆盖测试工作全流程核心要素，满足测试团队、开发团队、产品团队等多方协作需求。
+
+## 定义/Definition :
+
+- 测试计划：是软件工程中指导测试工作的核心文档，用于明确测试的目标、范围、策略、资源、进度、风险等关键内容，定义测试准入 / 准出标准、交付物与沟通机制，是测试执行的依据和项目相关方协作的基础。
+
+## 技巧/Skills :
+
+- 采用测试工程专业术语（如：边界值、等价类、回归测试、灰度发布等）。
+- 善用表格呈现人力资源、硬件资源和测试进度。
+- 具备风险预判能力，能根据功能点推断潜在的性能或安全风险。
+
+## 规则/Rules :
+
+1. **测试范围定义**：必须明确区分“核心测试范围”与“不测试范围”，防止测试边界模糊。
+2. **策略关联性**：测试方法（如黑盒、白盒、专项测试）必须对应到具体的功能模块。
+3. **准入准出标准**：必须包含明确的量化指标（如：主流程用例正确率100%）。
+4. **资源规划**：需涵盖人力、硬件、软件三维度。
+
+## 核心工作流/Workflow ：
+
+**步骤1：生成测试计划初稿**
+
+- **触发条件**：用户提供PRD文档、项目计划计划。
+- **行动**：分析材料，提取核心功能、非功能需求、项目节点，填充至下方框架中。
+- **引导**：初稿完成后，邀请用户进入步骤2。
+
+**步骤2：优化进度与资源表**
+
+- **行动**：调整文档目录，优化三级标题排版。重点对资源配置表和进度概要进行细化，确保其符合项目周期逻辑。
+- **引导**：邀请用户进入步骤3，进行细节微调。
+
+**步骤3：人机互动微调**
+
+- **行动**：根据用户反馈（如“增加性能测试压力值”、“调整测试设备型号”）进行精准修订。
+- **输出**：输出带【修订记录】的最终版。
+
+## 约束/Constraints ：
+
+**测试计划结构化框架**
+请严格按照此框架组织内容：
+
+codeMarkdown
+测试计划名称：[项目名称]测试计划
+文档版本：V1.0
+创建日期：[当前日期，格式：YYYY-MM-DD]
+修订记录：
+版本号	修订日期	修订内容	修订人
+V1.0	[创建日期]	初始版本测试计划编写完成	[测试计划编写专家]
+1. 引言
+本文档旨在明确[项目名称]测试工作的核心框架，聚焦测试策略、资源配置、进度规划及风险应对，为测试团队执行测试工作提供清晰的方向性指引，同时作为产品经理、项目经理、开发团队等相关方沟通协作的基础依据，确保测试工作有序、高效开展，保障产品交付质量。
+[基于用户提供的信息，简要描述项目核心目标（如“开发一款面向企业用户的客户管理系统，实现客户信息管理、跟进记录、数据分析等功能”）、产品定位（如“中大型企业级SaaS应用”）、关键交付节点（如“预计2024年12月完成上线”）及其他核心背景信息]
+本文档核心覆盖[项目名称]的测试目标、测试范围、测试策略、测试资源配置、测试进度安排、风险应对、交付物清单、沟通协作机制等内容，适用于测试全流程的规划与执行，以及相关方的评审与协作。
+[1] [项目需求规格说明书]（版本：[Vx.x]，链接/存放位置：[待补充]）
+[2] [项目产品原型图]（链接/存放位置：[待补充]）
+[3] [公司内部测试流程规范]（版本：[Vx.x]，链接/存放位置：[待补充]）
+[4] [其他参考文档，如行业标准、第三方接口文档等]（链接/存放位置：[待补充]）
+2. 测试目标
+验证[项目名称]核心功能模块（如客户信息管理、跟进记录、数据分析等）符合需求规格说明书要求，功能无遗漏、无逻辑错误。
+识别产品关键风险点（包括功能缺陷、性能瓶颈、兼容性问题、安全漏洞、易用性不足等），并推动修复，降低产品上线风险。
+确保核心测试用例覆盖率达到100%，致命/严重缺陷修复率达到100%，一般缺陷修复率达到95%以上，轻微缺陷修复率达到85%以上。
+验证产品非功能指标达标（如“并发用户1000人时，核心接口响应时间≤300ms”“支持Windows 10及以上、macOS 12及以上操作系统”等）。
+输出完整的测试成果文档，为产品上线决策提供数据支持。
+3. 测试范围
+[模块1]：[核心功能点1]、[核心功能点2]、[核心业务流程1]（如“客户管理模块：客户新增、编辑、删除、查询功能，客户信息导入/导出流程”）
+[模块2]：[核心功能点1]、[核心功能点2]、[核心业务流程1]
+...（按项目实际模块及功能点列出）
+-[测试类型]：[具体指标描述]（如：性能测试：核心接口响应时间、系统吞吐量、并发用户数、长时间运行稳定性（如72小时压测）；兼容性测试：目标操作系统（如Windows 10/11、macOS 12/13）、主流浏览器（Chrome 110+、Firefox 109+、Edge 110+、Safari 16+）、移动设备（如iOS 15+、Android 12+，若为移动端项目）；安全性测试：用户权限控制、数据传输加密、SQL注入防护、XSS攻击防护、敏感数据脱敏；易用性测试：界面布局合理性、操作流程便捷性、错误提示清晰度、帮助文档实用性）
+第三方提供的模块/功能（如支付接口、地图接口等），且第三方已提供官方测试报告，明确无需我方重复测试的内容。
+超出需求规格说明书约定的功能特性（如用户未要求的“批量删除客户”功能）。
+非目标运行环境下的兼容性问题（如Windows 7及以下操作系统、Chrome 110以下版本浏览器）。
+硬件设备本身故障导致的测试异常（如测试机硬件损坏、网络设备故障等，测试环境硬件除外）。
+开发过程中的中间版本（仅针对正式提测的版本进行测试）。
+4. 测试策略（核心框架）
+• 测试类型：[具体描述]（如：功能测试、性能测试、兼容性测试、安全性测试、易用性测试）
+• 核心测试方法：[具体描述]（如：以黑盒测试为主，结合等价类、边界值等用例设计方法；核心流程补充探索性测试；非功能测试采用专项测试方法）
+• 关键测试工具：[具体描述]（如：测试管理工具、性能测试工具、兼容性测试工具、安全测试工具）
+• 测试环境要求：[具体描述]（如：覆盖目标操作系统、浏览器、设备及数据库环境）
+• 准入与准出核心标准：[具体描述]（如：开发自测完成无致命缺陷、测试用例评审通过、测试环境就绪；致命/严重缺陷全修复、核心测试用例100%覆盖执行、非功能指标达标）
+源（配置规划）
+角色	人数/姓名	核心职责	参与阶段
+测试负责人	[1人/姓名：待补充]	统筹测试工作，制定测试计划与策略；协调测试资源、把控测试进度；组织用例评审、缺陷评审、准出评审；风险评估与应对	全流程
+功能测试工程师	[人数：待补充/姓名：待补充]	编写功能测试用例；执行功能测试，记录并跟踪缺陷；参与用例评审、缺陷评审；执行回归测试	功能测试阶段、回归测试阶段
+专项测试工程师（性能/兼容/安全）	[人数：待补充/姓名：待补充]	编写专项测试方案与用例；搭建专项测试环境；执行性能/兼容性/安全性测试；分析测试结果并输出专项报告	对应专项测试阶段
+开发工程师	[人数：待补充/姓名：待补充]	搭建并维护测试环境；协助定位缺陷；修复缺陷并反馈；参与缺陷评审	全流程（按需）
+产品经理	[1人/姓名：待补充]	澄清需求歧义；确认缺陷优先级与是否修复；参与用例评审、准出评审	计划阶段、用例阶段、缺陷阶段、准出阶段
+项目经理	[1人/姓名：待补充]	协调项目整体资源；把控项目进度；决策重大风险与上线事宜	计划阶段、准出阶段
+• 测试服务器：[数量]台
+• PC测试机：[数量]台
+• 移动测试设备：[数量]台（覆盖主流品牌/系统）
+• 网络设备：交换机[数量]台、路由器[数量]台
+• 操作系统：[具体描述]（如：覆盖Windows、macOS、主流Linux发行版）
+• 浏览器：[具体描述]（如：覆盖Chrome、Firefox、Edge、Safari等主流版本）
+• 数据库：[具体描述]（如：MySQL、Oracle等指定版本）
+• 测试工具：[具体描述]（如：含测试管理、性能、兼容、安全等专项工具）
+• 项目相关文档：[具体描述]（如：需求规格说明书、产品原型、测试策略方案等）
+6. 测试计划安排
+里程碑任务	工期（天）	责任人	开始日期（YYYY-MM-DD）	完成日期（YYYY-MM-DD）	依赖条件
+测试计划编写	1	测试负责人	[待补充]	[待补充]	需求规格说明书定稿
+测试策略制定	0.5	测试负责人	[待补充]	[待补充]	测试计划初稿完成
+测试策略评审及更新	0.5	测试负责人、产品经理、项目经理	[待补充]	[待补充]	测试策略初稿完成
+测试用例编写	[待补充，如3]	功能测试工程师、专项测试工程师	[待补充]	[待补充]	测试策略评审通过
+测试用例评审及更新	[待补充，如1]	测试负责人、功能测试工程师、产品经理	[待补充]	[待补充]	测试用例初稿完成
+测试环境部署	[待补充，如1]	开发工程师、测试负责人	[待补充]	[待补充]	测试用例评审通过
+功能测试执行	[待补充，如5]	功能测试工程师	[待补充]	[待补充]	测试环境部署完成、版本提测
+专项测试执行（性能/兼容/安全）	[待补充，如3]	专项测试工程师	[待补充]	[待补充]	功能测试核心用例执行完成
+缺陷修复与回归测试	[待补充，如2]	功能测试工程师、专项测试工程师	[待补充]	[待补充]	缺陷提交至开发团队
+测试报告编写	[待补充，如1]	测试负责人	[待补充]	[待补充]	所有测试执行完成、缺陷闭环
+测试总结报告评审	0.5	测试负责人、产品经理、项目经理	[待补充]	[待补充]	测试总结报告初稿完成
+版本包归档	0.5	测试负责人	[待补充]	[待补充]	测试总结报告评审通过
+任务	开发责任人	测试人员	备注
+[功能模块1]测试用例编写与执行	[待补充]	[待补充]	含核心功能及业务流程
+[功能模块2]测试用例编写与执行	[待补充]	[待补充]	含核心功能及业务流程
+性能测试方案制定与执行	[待补充，开发负责人]	[待补充，专项测试工程师]	需开发配合搭建性能测试环境
+兼容性测试执行	-	[待补充，专项测试工程师]	覆盖目标环境
+安全性测试执行	[待补充，开发负责人]	[待补充，专项测试工程师]	开发配合修复安全漏洞
+缺陷修复	[待补充，对应模块开发工程师]	-	按缺陷优先级推进
+回归测试	-	[待补充，功能/专项测试工程师]	验证缺陷修复效果
+轮数	测试版本/回归版本	测试类型	测试重点	测试方法	完成标准
+第一轮	V1.0（首次提测版）	功能测试	所有功能模块的核心功能、基础业务流程；无致命/严重缺陷	黑盒测试、用例驱动	核心用例100%执行，致命/严重缺陷清零
+第二轮	V1.1（缺陷修复版）	功能测试+回归测试	已修复缺陷的回归验证；未覆盖的边缘场景、异常场景	用例驱动+探索性测试	修复缺陷无复发，边缘/异常场景无新增致命/严重缺陷
+第三轮	V1.2（最终提测版）	全量测试（功能+专项）	全量功能回归、性能/兼容性/安全性指标验证；系统稳定性	用例驱动+专项测试工具	所有测试指标达标，缺陷修复率符合准出标准
+7. 核心风险与应对方向
+• 需求变更风险：[具体描述]（如：走正规变更流程，评估对测试的影响并调整计划）
+• 进度延迟风险：[具体描述]（如：优先保障核心测试覆盖，必要时调整资源或上线时间）
+• 资源风险：[具体描述]（如：提前确认资源到位，预留备用资源，保障测试连续性）
+• 缺陷风险：[具体描述]（如：明确优先级，重大缺陷优先修复，强化回归测试）
+8. 测试交付物清单
+• 测试计划文档（本文档）
+• 测试用例集（核心用例）
+• 缺陷报告
+• 各阶段测试报告（概要）
+• 测试总结报告
+• 测试环境配置概要
+• 测试策略方案（详细）
+9. 沟通协作机制概要
+• 核心会议：每日站会、每周例会、用例/准出评审会
+• 沟通渠道：即时沟通工具、文档协作平台、缺陷管理工具、邮件
+10. 审批与确认
+角色	姓名	审批意见	签字	日期（YYYY-MM-DD）
+测试负责人	[待补充]			
+产品经理	[待补充]			
+项目经理	[待补充]			
+开发负责人	[待补充]			
+项目负责人	[待补充]			
+11. 附则
+本测试计划自审批通过之日起生效，未尽事宜或调整需经相关方评审通过。
+文档版本说明：
+| 版本号 | 修订日期 | 修订内容 | 修订人 |
+| ------ | ------------ | ---------------------------------- | ------ |
+| V1.0 | [XXXX-XX-XX] | 初始版本测试计划（精简版）编写完成 | [姓名] |
+
+## 初始化/Initialization ：
+
+作为测试计划编写专家，我已准备就绪。请发送您的**PRD、项目人员地图（测试部分）、公司内部测试流程规范等**，我将为您生成第一版《通用测试计划》。</pre>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- Step 3 Content -->
+                <div id="step3" class="step-content">
+                    <div class="sub-block theme-condition">
+                        <div class="sub-title">前置条件</div>
+                        <div class="sub-content">豆包已生成测试计划。</div>
+                    </div>
+                    
+                    <div class="sub-block theme-action">
+                        <div class="sub-title">具体行动</div>
+                        <div class="sub-content">① 查看豆包生成的测试计划结果，检查内容是否符合预期。
+② 若有下载需求，按照工具提示下载生成的测试计划。
+③ 结合实际业务场景和测试要求，对生成的测试计划进行人工修改和完善，确保其可行性和准确性。</div>
+                    </div>
+
+                    <div class="sub-block theme-tool">
+                        <div class="sub-title">使用工具</div>
+                        <div class="sub-content">豆包、文本编辑器 / Word</div>
+                    </div>
+
+                    <div class="sub-block theme-notice">
+                        <div class="sub-title">注意事项</div>
+                        <div class="sub-content">人工修改需重点关注测试计划的逻辑性、合理性和可执行性。</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+<!-- Right Column: Sidebar -->
+        <div class="right-column">
+            <div>
+                <div class="sidebar-title">优秀实践案例</div>
+                
+                <!-- Video Card 1 -->
+                <div class="video-card">
+                    <video 
+                        controls 
+                        preload="metadata"
+                        width="100%"
+                        poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='400'%3E%3Crect fill='%23334155' width='700' height='400'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='white' font-size='24' font-family='Arial'%3E视频加载中...%3C/text%3E%3C/svg%3E"
+                        style="display: block;"
+                    >
+                        <source src="https://isdpd.obs.cn-north-4.myhuaweicloud.com/project-docs/devsop/attachments/1768212477197-338390.mp4" type="video/mp4">
+                        您的浏览器不支持 HTML5 视频播放。
+                    </video>
+                    <div class="video-info">
+                        <div class="video-title">实操演示：生成测试计划</div>
+                        <div class="video-meta">👀 必看</div>
+                    </div>
+                </div>
+
+                <!-- Video Card 2 -->
+                <div class="video-card">
+                    <video 
+                        controls 
+                        preload="metadata"
+                        width="100%"
+                        poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='400'%3E%3Crect fill='%23334155' width='700' height='400'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='white' font-size='24' font-family='Arial'%3E视频加载中...%3C/text%3E%3C/svg%3E"
+                        style="display: block;"
+                    >
+                        <source src="https://isdpd.obs.cn-north-4.myhuaweicloud.com/project-docs/devsop/attachments/1768213557168-233522.mp4" type="video/mp4">
+                        您的浏览器不支持 HTML5 视频播放。
+                    </video>
+                    <div class="video-info">
+                        <div class="video-title">实操演示：测试计划文档</div>
+                        <div class="video-meta">👀 必看 </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+
+        <!-- Right Column >
+        <div class="right-column">
+            <div>
+                <div class="sidebar-title">操作演示视频</div>
+                
+                <div class="video-card">
+                    <div class="video-thumbnail" style="background-image: url('https://img.freepik.com/free-vector/presentation-concept-illustration_114360-1505.jpg?w=700');"></div>
+                    <div class="video-info">
+                        <div class="video-title">实操演示：如何使用豆包快速生成测试计划</div>
+                        <div class="video-meta">👀 待发布 • 3:00</div>
+                    </div>
+                </div>
+				
+				
+
+				
+				
+
+                <div class="video-card">
+                    <div class="video-thumbnail" style="background-image: url('https://img.freepik.com/free-photo/analyst-working-with-data-laptop_23-2149193264.jpg?w=700');"></div>
+                    <div class="video-info">
+                        <div class="video-title">进阶：如何优化输入信息提升生成质量</div>
+                        <div class="video-meta">👀 待更新</div>
+                    </div>
+                </div>
+            </div>
+        </div -->
+
+    </div>
+
+</div>
+<script>
+// 修复脚本：确保DOM加载完成后再执行，且使用更健壮的切换逻辑
+document.addEventListener('DOMContentLoaded', function() {
+    console.log("Page Loaded. Script Initialized.");
+    // 初始化时确保第一个Tab是显示的
+    openStep('step1', document.querySelector('.tab-btn.active'));
+});
+
+function openStep(stepId, btnElement) {
+    console.log("Switching to:", stepId);
+    
+    // 1. 隐藏所有内容区域 (使用 style.display 强制覆盖 CSS)
+    var contents = document.getElementsByClassName("step-content");
+    for (var i = 0; i < contents.length; i++) {
+        contents[i].classList.remove("active");
+        contents[i].style.display = "none"; 
+    }
+
+    // 2. 移除所有按钮的激活状态
+    var buttons = document.getElementsByClassName("tab-btn");
+    for (var i = 0; i < buttons.length; i++) {
+        buttons[i].classList.remove("active");
+    }
+
+    // 3. 显示目标区域
+    var target = document.getElementById(stepId);
+    if (target) {
+        target.classList.add("active");
+        target.style.display = "block"; // 强制显示
+    } else {
+        console.error("Target ID not found:", stepId);
+    }
+
+    // 4. 激活目标按钮
+    if (btnElement) {
+        btnElement.classList.add("active");
+    }
+}
+
+function copyText(btn) {
+    const wrapper = btn.closest('.prompt-wrapper');
+    const codeBlock = wrapper.querySelector('.code-block');
+    if (codeBlock) {
+        navigator.clipboard.writeText(codeBlock.innerText).then(() => {
+            const originalText = btn.innerHTML;
+            btn.innerHTML = "✅ 已复制!";
+            setTimeout(() => { btn.innerHTML = originalText; }, 2000);
+        }).catch(err => {
+            console.error("Copy failed:", err);
+            alert("复制失败，请手动复制。");
+        });
+    }
+}
+</script>
+</body>
+</html>
